@@ -57,24 +57,28 @@ function nairobiDay() {
   return new Date().toLocaleString('en-US', { weekday: 'long', timeZone: 'Africa/Nairobi' });
 }
 
-function buildMenu({ botname, greeting, pushname, prefix, mode, time, dreadedspeed }) {
+function latencyOf(m, dreadedspeed) {
+  const sent = Number(m && m.messageTimestamp && m.messageTimestamp.low !== undefined ? m.messageTimestamp.low : m && m.messageTimestamp);
+  const latency = Number.isFinite(sent) && sent > 0 ? Date.now() - sent * 1000 : null;
+  return latency !== null && latency >= 0 && latency < 60000 ? latency : Math.round(Number(dreadedspeed) || 0);
+}
+
+function buildMenu({ botname, greeting, pushname, prefix, mode, time, speed }) {
   const byCategory = commandsByCategory();
   const total = Object.values(byCategory).reduce((sum, names) => sum + names.length, 0);
   const line = '━━━━━━━━━━━━━━━━━━';
   let menu = `${greeting}\n\n`;
-  menu += `╔══════〚 ${toBold(botname)} 〛══════╗\n`;
-  menu += `║✫╭═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
+  menu += `╔═════〚 ${toBold(botname)} 〛═════╗\n`;
+  menu += `║✫╭═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
   menu += `║✫┃ ${toBold('User')} : ${pushname}\n`;
-  menu += `║✫┃ ${toBold('Prefix')} : ${prefix}\n`;
-  menu += `║✫┃ ${toBold('Mode')} : ${mode}\n`;
+  menu += `║✫┃ ${toBold('Prefix')} : 【 ${prefix} 】\n`;
+  menu += `║✫┃ ${toBold('Mode')} : ${String(mode).toUpperCase()}\n`;
   menu += `║✫┃ ${toBold('Commands')} : ${total}\n`;
-  menu += `║✫┃ ${toBold('Speed')} :   ${(Number(dreadedspeed) || 0).toFixed(4)} 𝗠𝘀\n`;
+  menu += `║✫┃ ${toBold('Speed')} : ${speed} 𝗠𝘀\n`;
   menu += `║✫┃ ${toBold('Time')} : ${time} on ${nairobiDay()}\n`;
   menu += `║✫┃ ${toBold('RAM Usage')} :  ${ramUsage()}\n`;
-  menu += `║✫┃═════════════════════\n`;
-  menu += `║✫┃  █■█■█■█■█■█■█■█■█■█\n`;
-  menu += `║✫┃═════════════════════\n`;
-  menu += `╚════════════════════════╝\n\n`;
+  menu += `║✫╰═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
+  menu += `╚══════════════════════╝\n\n`;
 
   for (const [category, names] of Object.entries(byCategory)) {
     menu += `┌───── 「 ${toBold(category.toUpperCase())} 」 ──┈⊸\n`;
@@ -141,12 +145,12 @@ module.exports = [
       }
       const { menu } = buildMenu({
         botname,
-        greeting: `${toBold('Hey there')}😁, ${getGreeting()}`,
+        greeting: `${toBold('Hey there')}, ${getGreeting()}`,
         pushname,
         prefix,
         mode,
         time: getCurrentTimeInNairobi(),
-        dreadedspeed,
+        speed: latencyOf(m, dreadedspeed),
       });
 
       const footer = `Made On Earth By Humans`;
