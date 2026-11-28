@@ -1,5 +1,7 @@
 
 const fs = require('fs');
+const os = require('os');
+const { getSettings } = require('../database/config');
 const handler = require('../lib/handler');
 const { generateWAMessageFromContent, prepareWAMessageMedia, proto } = require('@whiskeysockets/baileys');
 
@@ -45,22 +47,34 @@ function commandsByCategory() {
   return ordered;
 }
 
-function buildMenu({ botname, greeting, pushname, prefix, uptime, dreadedspeed }) {
+function ramUsage() {
+  const used = process.memoryUsage().rss / 1024 / 1024;
+  const total = os.totalmem() / 1024 / 1024 / 1024;
+  return `${used.toFixed(0)} MB / ${total.toFixed(1)} GB`;
+}
+
+function nairobiDay() {
+  return new Date().toLocaleString('en-US', { weekday: 'long', timeZone: 'Africa/Nairobi' });
+}
+
+function buildMenu({ botname, greeting, pushname, prefix, mode, time, dreadedspeed }) {
   const byCategory = commandsByCategory();
   const total = Object.values(byCategory).reduce((sum, names) => sum + names.length, 0);
   const line = '━━━━━━━━━━━━━━━━━━';
-
   let menu = `${greeting}\n\n`;
-  menu += `╭${line}╮\n`;
-  menu += `┃           ${toBold(botname)} \n`;
-  menu += `╰${line}╯\n\n`;
-
-  menu += `┏${line}\n`;
-  menu += `┃ ■■ ${toBold('User')}   ○○○  ${pushname}\n`;
-  menu += `┃ ■■ ${toBold('Prefix')}  ○○○  [ ${prefix} ]\n`;
-  menu += `┃ ■■ ${toBold('Speed')}   ○○○  ${(Number(dreadedspeed) || 0).toFixed(4)} 𝗠𝘀\n`;
-  menu += `┃ ■■ ${toBold('Commands')} ○○○  ${total}\n`;
-  menu += `┗${line}\n\n`;
+  menu += `╔══════〚 ${toBold(botname)} 〛══════╗\n`;
+  menu += `║✫╭═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
+  menu += `║✫┃ ${toBold('User')} : ${pushname}\n`;
+  menu += `║✫┃ ${toBold('Prefix')} : ${prefix}\n`;
+  menu += `║✫┃ ${toBold('Mode')} : ${mode}\n`;
+  menu += `║✫┃ ${toBold('Commands')} : ${total}\n`;
+  menu += `║✫┃ ${toBold('Speed')} :   ${(Number(dreadedspeed) || 0).toFixed(4)} 𝗠𝘀\n`;
+  menu += `║✫┃ ${toBold('Time')} : ${time} on ${nairobiDay()}\n`;
+  menu += `║✫┃ ${toBold('RAM Usage')} :  ${ramUsage()}\n`;
+  menu += `║✫┃═════════════════════\n`;
+  menu += `║✫┃  █■█■█■█■█■█■█■█■█■█\n`;
+  menu += `║✫┃═════════════════════\n`;
+  menu += `╚════════════════════════╝\n\n`;
 
   for (const [category, names] of Object.entries(byCategory)) {
     menu += `┌───── 「 ${toBold(category.toUpperCase())} 」 ──┈⊸\n`;
@@ -116,16 +130,23 @@ module.exports = [
     aliases: ['help'],
     description: 'Show the command list',
     category: 'menu',
-    handler: async (client, m, { botname, from, getGreeting, menutype, mp3d, prefix, pushname, runtime, dreadedspeed }) => {
+    handler: async (client, m, { botname, from, getGreeting, getCurrentTimeInNairobi, menutype, mp3d, prefix, pushname, dreadedspeed }) => {
       const type = String(menutype || 'TEXT').toUpperCase();
       const chat = m.chat || from;
-      const { menu, total } = buildMenu({
+      let mode = 'public';
+      try {
+        mode = String((await getSettings()).mode || 'public');
+      } catch (error) {
+        console.error('[menu] could not read the mode:', error.message);
+      }
+      const { menu } = buildMenu({
         botname,
-        greeting: `Hey There, ${getGreeting()}`,
+        greeting: `${toBold('Hey there')}😁, ${getGreeting()}`,
         pushname,
         prefix,
+        mode,
+        time: getCurrentTimeInNairobi(),
         dreadedspeed,
-        uptime: runtime(process.uptime()),
       });
 
       const footer = `Made On Earth By Humans`;
