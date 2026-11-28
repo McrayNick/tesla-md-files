@@ -69,16 +69,16 @@ function buildMenu({ botname, greeting, pushname, prefix, mode, time, speed }) {
   const line = '━━━━━━━━━━━━━━━━━━';
   let menu = `${greeting}\n\n`;
   menu += `╔═════〚 ${toBold(botname)} 〛═════╗\n`;
-  menu += `║✫╭═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
-  menu += `║✫┃ ${toBold('User')} : ${pushname}\n`;
-  menu += `║✫┃ ${toBold('Prefix')} : 【 ${prefix} 】\n`;
-  menu += `║✫┃ ${toBold('Mode')} : ${String(mode).toUpperCase()}\n`;
-  menu += `║✫┃ ${toBold('Commands')} : ${total}\n`;
-  menu += `║✫┃ ${toBold('Speed')} : ${speed} 𝗠𝘀\n`;
-  menu += `║✫┃ ${toBold('Time')} : ${time} on ${nairobiDay()}\n`;
-  menu += `║✫┃ ${toBold('RAM Usage')} :  ${ramUsage()}\n`;
-  menu += `║✫╰═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
-  menu += `╚══════════════════════╝\n\n`;
+  menu += `║■╭═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
+  menu += `║■┃ ${toBold('User')} : ${pushname}\n`;
+  menu += `║■┃ ${toBold('Prefix')} : 【 ${prefix} 】\n`;
+  menu += `║■┃ ${toBold('Mode')} : ${String(mode).toUpperCase()}\n`;
+  menu += `║■┃ ${toBold('Commands')} : ${total}\n`;
+  menu += `║■┃ ${toBold('Speed')} :   ${speed} 𝗠𝘀\n`;
+  menu += `║■┃ ${toBold('Time')} : ${time} on ${nairobiDay()}\n`;
+  menu += `║■┃ ${toBold('RAM used')} :  ${ramUsage()}\n`;
+  menu += `║■╰═╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍\n`;
+  menu += `╚═════════════════════╝\n\n`;
 
   for (const [category, names] of Object.entries(byCategory)) {
     menu += `┌───── 「 ${toBold(category.toUpperCase())} 」 ──┈⊸\n`;
