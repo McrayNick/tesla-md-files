@@ -19,8 +19,19 @@ const keith = (path) => KEITH_HOSTS.map((host, index) => ({
   url: (link) => `${host}${path}?url=${encodeURIComponent(link)}`,
 }));
 
-const AUDIO_PROVIDERS = keith('/download/audio');
-const VIDEO_PROVIDERS = keith('/download/mp4');
+const extraApis = (value) => String(value || '')
+  .split(',')
+  .map((entry) => entry.trim())
+  .filter(Boolean)
+  .map((template, index) => ({
+    name: `api${index + 1}`,
+    url: (link) => (template.includes('{url}')
+      ? template.replace('{url}', encodeURIComponent(link))
+      : `${template}${template.includes('?') ? '&' : '?'}url=${encodeURIComponent(link)}`),
+  }));
+
+const AUDIO_PROVIDERS = [...keith('/download/audio'), ...extraApis(process.env.YT_AUDIO_APIS)];
+const VIDEO_PROVIDERS = [...keith('/download/mp4'), ...extraApis(process.env.YT_VIDEO_APIS)];
 
 const IMAGE = /\.(jpe?g|png|webp|gif|svg)(\?|$)/i;
 const YOUTUBE_PAGE = /youtube\.com|youtu\.be|ytimg\.com/i;
