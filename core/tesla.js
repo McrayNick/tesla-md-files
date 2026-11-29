@@ -125,10 +125,10 @@ const DevDreaded = dev.split(",");
      const MainOwner = itsMe || identity.isOwner(senderAllIds, DevDreaded, [...ownerAlt, ...botOwnerIds]);
      const isSudo = !MainOwner && await sudoLib.isSudo(client, senderAllIds);
      const Owner = MainOwner || isSudo;
-     const admin = process.env.ADMIN_MSG || '𝗖𝗼𝗺𝗺𝗮𝗻𝗱 𝗿𝗲𝘀𝗲𝗿𝘃𝗲𝗱 𝗳𝗼𝗿 𝗔𝗱𝗺𝗶𝗻𝘀!';
-     const group = process.env.GROUP_ONLY_MSG || '𝗖𝗼𝗺𝗺𝗮𝗻𝗱 𝗺𝗲𝗮𝗻𝘁 𝗳𝗼𝗿 𝗚𝗿𝗼𝘂𝗽𝘀!';
-     const botAdmin = process.env.BOT_ADMIN_MSG || '𝗜 𝗻𝗲𝗲𝗱 𝗔𝗱𝗺𝗶𝗻 𝗽𝗿𝗲𝘃𝗶𝗹𝗲𝗱𝗴𝗲𝘀!'
-     const NotOwner = process.env.NOT_OWNER_MSG || '𝗖𝗼𝗺𝗺𝗮𝗻𝗱 𝗺𝗲𝗮𝗻𝘁 𝗳𝗼𝗿 𝘁𝗵𝗲 𝗼𝘄𝗻𝗲𝗿!';
+     const admin = process.env.ADMIN_MSG || '🛡️ *𝗔𝗱𝗺𝗶𝗻𝘀 𝗼𝗻𝗹𝘆*\n𝗧𝗵𝗶𝘀 𝗰𝗼𝗺𝗺𝗮𝗻𝗱 𝗰𝗮𝗻 𝗼𝗻𝗹𝘆 𝗯𝗲 𝘂𝘀𝗲𝗱 𝗯𝘆 𝗴𝗿𝗼𝘂𝗽 𝗮𝗱𝗺𝗶𝗻𝘀.';
+     const group = process.env.GROUP_ONLY_MSG || '👥 *𝗚𝗿𝗼𝘂𝗽𝘀 𝗼𝗻𝗹𝘆*\n𝗣𝗹𝗲𝗮𝘀𝗲 𝘂𝘀𝗲 𝘁𝗵𝗶𝘀 𝗰𝗼𝗺𝗺𝗮𝗻𝗱 𝗶𝗻𝘀𝗶𝗱𝗲 𝗮 𝗴𝗿𝗼𝘂𝗽 𝗰𝗵𝗮𝘁.';
+     const botAdmin = process.env.BOT_ADMIN_MSG || '⚠️ *𝗜 𝗻𝗲𝗲𝗱 𝗮𝗱𝗺𝗶𝗻 𝗿𝗶𝗴𝗵𝘁𝘀*\n𝗠𝗮𝗸𝗲 𝗺𝗲 𝗮 𝗴𝗿𝗼𝘂𝗽 𝗮𝗱𝗺𝗶𝗻, 𝘁𝗵𝗲𝗻 𝘁𝗿𝘆 𝗮𝗴𝗮𝗶𝗻.';
+     const NotOwner = process.env.NOT_OWNER_MSG || '🔒 *𝗢𝘄𝗻𝗲𝗿 𝗼𝗻𝗹𝘆*\n𝗧𝗵𝗶𝘀 𝗰𝗼𝗺𝗺𝗮𝗻𝗱 𝗶𝘀 𝗿𝗲𝘀𝗲𝗿𝘃𝗲𝗱 𝗳𝗼𝗿 𝘁𝗵𝗲 𝗯𝗼𝘁 𝗼𝘄𝗻𝗲𝗿.';
      const mycode = process.env.CODE || '254';
      
 const runtime = function (seconds) { 
@@ -190,25 +190,6 @@ if (budy.startsWith('>')) {
  await reply(String(err)); 
    } 
  } 
- 
-
-async function mp3d () {
-  const mediaDir = fs.existsSync(path.join(__dirname, 'media', 'menu.mp3')) ? path.join(__dirname, 'media') : __dirname;
-  const source = path.join(mediaDir, 'menu.mp3');
-  const voice = path.join(mediaDir, 'menu.ogg');
-  let note = null;
-  try {
-    if (!fs.existsSync(voice) || fs.statSync(voice).mtimeMs < fs.statSync(source).mtimeMs) {
-      await new Promise((resolve, reject) => {
-        execFile('ffmpeg', ['-y', '-i', source, '-vn', '-c:a', 'libopus', '-b:a', '48k', '-ar', '48000', '-ac', '1', '-f', 'ogg', voice], { timeout: 30000 }, (error) => (error ? reject(error) : resolve()));
-      });
-    }
-    note = { audio: fs.readFileSync(voice), mimetype: 'audio/ogg; codecs=opus', ptt: true };
-  } catch (error) {
-    note = { audio: fs.readFileSync(source), mimetype: 'audio/mpeg', ptt: true };
-  }
-  await client.sendMessage(m.chat, note, { quoted: m });
-}
 
 if (gptdm === 'on') gptdmLib.respond(client, m, budy, { cmd, itsMe, pushname }).catch((error) => console.log('[GPTDM]', error.message || error));
 	  
@@ -263,7 +244,7 @@ await client.sendMessage(from, {text: lod[i], edit: key });
     if (!cmd && budy && await gamesLib.onMessage(client, m, budy.trim())) return;
 
     if (cmd && !m.isGroup) {
-      console.log(chalk.black(chalk.bgWhite("[ RAVEN-AI ]")), color(argsLog, "turquoise"), chalk.magenta("From"), chalk.green(pushname), chalk.yellow(`[ ${m.sender.replace("@s.whatsapp.net", "")} ]`));
+      console.log(chalk.black(chalk.bgWhite("[ Tesla-md ]")), color(argsLog, "turquoise"), chalk.magenta("From"), chalk.green(pushname), chalk.yellow(`[ ${m.sender.replace("@s.whatsapp.net", "")} ]`));
     } else if (cmd && m.isGroup) {
       console.log(
         chalk.black(chalk.bgWhite("[ LOGS ]")),
@@ -283,7 +264,7 @@ await client.sendMessage(from, {text: lod[i], edit: key });
           args, author, botAdmin, botNumber, botname, budy,
           chatUpdate, command, dreadedspeed, from, getGreeting, getCurrentTimeInNairobi, group,
           groupMetadata, isAdmin, isBotAdmin, loading, mek,
-          menu, menutype: menu, mime, mp3d, msgDreaded, mycode, packname,
+          menu, menutype: menu, mime, msgDreaded, mycode, packname,
           participants, prefix, pushname, qmsg, quoted, reply,
           runtime, sender, text, q: text,
         });
@@ -295,10 +276,10 @@ await client.sendMessage(from, {text: lod[i], edit: key });
             if (!budy.toLowerCase()) return;
             if (argsLog || (cmd && !m.isGroup)) {
             
-              console.log(chalk.black(chalk.bgRed("[ ERROR ]")), color("command", "turquoise"), color(`${prefix}${command}`, "turquoise"), color("Raven", "turquoise"));
+              console.log(chalk.black(chalk.bgRed("[ ERROR ]")), color("command", "turquoise"), color(`${prefix}${command}`, "turquoise"), color("Tesla", "turquoise"));
             } else if (argsLog || (cmd && m.isGroup)) {
 
-              console.log(chalk.black(chalk.bgRed("[ ERROR ]")), color("command", "turquoise"), color(`${prefix}${command}`, "turquoise"), color("Raven", "turquoise"));
+              console.log(chalk.black(chalk.bgRed("[ ERROR ]")), color("command", "turquoise"), color(`${prefix}${command}`, "turquoise"), color("Tesla", "turquoise"));
             }
           }
         }
