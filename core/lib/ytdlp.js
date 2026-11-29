@@ -11,6 +11,8 @@ const MAX_MB = Number(process.env.YT_MAX_MB) || 60;
 const MAX_SECONDS = (Number(process.env.YT_MAX_MINUTES) || 25) * 60;
 const RUN_TIMEOUT_MS = 3 * 60 * 1000;
 const MAX_AT_ONCE = 2;
+const BOT_CHECK = /not a bot|sign in to confirm|confirm you.re not/i;
+const CLIENTS = String(process.env.YT_CLIENTS || 'android_vr,tv,web_safari,mweb').split(',').map((c) => c.trim()).filter(Boolean);
 
 let binaryPath = null;
 let installing = null;
@@ -135,12 +137,34 @@ async function downloadAudio(url) {
       '-o', path.join(dir, 'audio.%(ext)s'),
       '--', url,
     ];
+    const withClient = (client) => {
+      const copy = [...args];
+      copy.splice(copy.indexOf('--'), 0, '--extractor-args', `youtube:player_client=${client}`);
+      return copy;
+    };
     try {
       await run(binary, args);
     } catch (error) {
-
-      if (/not a bot|Sign in|cookies/i.test(error.message) || !(await update(binary))) throw error;
-      await run(binary, args);
+      if (BOT_CHECK.test(error.message)) {
+        const hasCookies = args.includes('--cookies');
+        let solved = false;
+        if (!hasCookies) {
+          for (const client of CLIENTS) {
+            try {
+              await run(binary, withClient(client));
+              console.log(`yt-dlp worked with the ${client} client`);
+              solved = true;
+              break;
+            } catch (clientError) {
+              if (!BOT_CHECK.test(clientError.message)) console.log(`yt-dlp ${client} client: ${clientError.message}`);
+            }
+          }
+        }
+        if (!solved) throw new Error('YouTube blocked this server with a bot check. Set YT_COOKIES (see the docs) or add another download API in YT_AUDIO_APIS.');
+      } else {
+        if (!(await update(binary))) throw error;
+        await run(binary, args);
+      }
     }
     const files = (await fs.promises.readdir(dir)).filter((name) => name.startsWith('audio.'));
     if (files.length === 0) throw new Error('nothing was downloaded (the video may be too long or too large)');
