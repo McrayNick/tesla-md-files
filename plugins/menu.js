@@ -134,7 +134,7 @@ module.exports = [
     aliases: ['help'],
     description: 'Show the command list',
     category: 'menu',
-    handler: async (client, m, { botname, from, getGreeting, getCurrentTimeInNairobi, menutype, mp3d, prefix, pushname, dreadedspeed }) => {
+    handler: async (client, m, { botname, from, getGreeting, getCurrentTimeInNairobi, menutype, prefix, pushname, dreadedspeed }) => {
       const type = String(menutype || 'TEXT').toUpperCase();
       const chat = m.chat || from;
       let mode = 'public';
@@ -153,14 +153,8 @@ module.exports = [
         speed: latencyOf(m, dreadedspeed),
       });
 
-      const footer = `Made On Earth By Humans`;
+      const footer = `Made On Earth By Humans🔥!`;
       const sendText = () => client.sendMessage(chat, { text: menu }, { quoted: m });
-
-      try {
-        if (typeof mp3d === 'function') await mp3d();
-      } catch (error) {
-        console.error('[menu] could not send the menu song:', error.message);
-      }
 
       const videoPath = ['./media/menu.mp4', './menu.mp4'].find((file) => fs.existsSync(file));
       let media = null;
