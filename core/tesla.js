@@ -27,7 +27,7 @@ const BOT_ID_PREFIXES = (process.env.ANTIBOT_PREFIXES || 'BAE5')
 function isBotMessageId(id) {
   const value = String(id || '').toUpperCase();
   if (!value) return false;
-  if (value.startsWith('3EB0')) return value.length >= 30;
+  if (value.startsWith('3EB0')) return true;
   if (/^[0-9A-F]{32}$/.test(value)) return false;
   return BOT_ID_PREFIXES.some((prefix) => value.startsWith(prefix));
 }
