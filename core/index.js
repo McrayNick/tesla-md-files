@@ -178,6 +178,7 @@ async function startperez() {
     useMultiFileAuthState,
     DisconnectReason,
     fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion,
     makeCacheableSignalKeyStore,
     downloadContentFromMessage,
     jidDecode,
