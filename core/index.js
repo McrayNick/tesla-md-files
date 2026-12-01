@@ -200,7 +200,13 @@ async function startperez() {
   }
 
   const { state, saveCreds } = await useMultiFileAuthState('session');
-  const { version } = await fetchLatestBaileysVersion();
+  let version;
+try {
+  const live = await fetchLatestWaWebVersion();
+  version = live.version;
+} catch {
+  version = (await fetchLatestBaileysVersion()).version;
+}
   console.log(`using WA v${version.join(".")}`);
   console.log(
     color(
