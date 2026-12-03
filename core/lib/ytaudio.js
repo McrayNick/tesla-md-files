@@ -30,8 +30,28 @@ const extraApis = (value) => String(value || '')
       : `${template}${template.includes('?') ? '&' : '?'}url=${encodeURIComponent(link)}`),
   }));
 
-const AUDIO_PROVIDERS = [...keith('/download/audio'), ...extraApis(process.env.YT_AUDIO_APIS)];
-const VIDEO_PROVIDERS = [...keith('/download/mp4'), ...extraApis(process.env.YT_VIDEO_APIS)];
+const XCASPER_HOST = (process.env.XCASPER_API || 'https://ytv.xcasper.space').replace(/\/+$/, '');
+const XCASPER_KBPS = process.env.XCASPER_AUDIO_KBPS || '128';
+const XCASPER_P = process.env.XCASPER_VIDEO_P || '360';
+
+const youtubeId = (link) => {
+  const match = String(link || '').match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return match ? match[1] : null;
+};
+
+const xcasper = (kind) => ({
+  name: 'xcasper',
+  direct: true,
+  url: (link) => {
+    const id = youtubeId(link);
+    if (!id) return null;
+    const query = kind === 'audio' ? `format=mp3&bitrate=${XCASPER_KBPS}` : `format=mp4&quality=${XCASPER_P}`;
+    return `${XCASPER_HOST}/api/download/${id}?${query}`;
+  },
+});
+
+const AUDIO_PROVIDERS = [...keith('/download/audio'), ...extraApis(process.env.YT_AUDIO_APIS), xcasper('audio')];
+const VIDEO_PROVIDERS = [...keith('/download/mp4'), ...extraApis(process.env.YT_VIDEO_APIS), xcasper('video')];
 
 const IMAGE = /\.(jpe?g|png|webp|gif|svg)(\?|$)/i;
 const YOUTUBE_PAGE = /youtube\.com|youtu\.be|ytimg\.com/i;
@@ -63,7 +83,17 @@ function readAnswer(body) {
 async function fromProviders(link, providers, failures) {
   for (const provider of providers) {
     try {
-      const response = await axios.get(provider.url(link), { timeout: TIMEOUT_MS, validateStatus: () => true });
+      const target = provider.url(link);
+      if (!target) throw new Error('not a YouTube link');
+      if (provider.direct) {
+        const probe = await axios.get(`${target}&info=1`, { timeout: TIMEOUT_MS, validateStatus: () => true });
+        if (probe.status < 200 || probe.status >= 300) throw new Error(`HTTP ${probe.status}`);
+        if (probe.data && typeof probe.data === 'object' && (probe.data.error || probe.data.success === false)) {
+          throw new Error(String(probe.data.error || 'the API refused the request'));
+        }
+        return { url: target, title: null, source: provider.name, cleanup: async () => { } };
+      }
+      const response = await axios.get(target, { timeout: TIMEOUT_MS, validateStatus: () => true });
       if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
       const answer = readAnswer(response.data);
       if (!answer) throw new Error('no download link in the reply');
@@ -98,4 +128,4 @@ async function getVideo(link, providers = VIDEO_PROVIDERS) {
   throw new Error(`no video source worked (${failures.join('; ')})`);
 }
 
-module.exports = { getAudio, getVideo, readAnswer, collectUrls, AUDIO_PROVIDERS, VIDEO_PROVIDERS, KEITH_HOSTS };
+module.exports = { getAudio, getVideo, readAnswer, collectUrls, youtubeId, AUDIO_PROVIDERS, VIDEO_PROVIDERS, KEITH_HOSTS };
