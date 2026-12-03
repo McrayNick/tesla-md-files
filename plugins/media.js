@@ -338,20 +338,33 @@ module.exports = [
     handler: async (client, m, { botname }) => {
       if (!m.quoted) return m.reply('quote a viewonce message eh');
 
-      const quotedMessage = m.msg && m.msg.contextInfo && m.msg.contextInfo.quotedMessage;
+      const info = m.msg && m.msg.contextInfo;
+      const quotedMessage = info && info.quotedMessage;
       if (!quotedMessage) return m.reply('I could not read that message.');
 
-      const kind = quotedMessage.imageMessage ? 'image' : quotedMessage.videoMessage ? 'video' : null;
-      if (!kind) return m.reply('That is not a view-once image or video.');
-      const node = quotedMessage[kind + 'Message'];
-      let file;
+      const found = global.viewOnce.cache.get(info.stanzaId) || global.viewOnce.find(quotedMessage);
+      if (!found) return m.reply('That is not a view-once image, video or voice note.');
+
+      const { type } = found;
+      let node = found.node;
       try {
-        file = await client.downloadAndSaveMediaMessage(node);
-        await client.sendMessage(m.chat, { [kind]: fs.readFileSync(file), caption: `Retrieved by ${botname}!\n${node.caption || ''}` }, { quoted: m });
+        if (!node.url && !node.directPath) {
+          if (!node.mediaKey) throw new Error('WhatsApp removed the media from this quoted message and I did not see it arrive.');
+          const updated = await client.updateMediaMessage({
+            key: { remoteJid: m.chat, id: info.stanzaId, fromMe: false, participant: info.participant },
+            message: { [type]: node },
+          });
+          node = (updated && updated.message && updated.message[type]) || node;
+        }
+        const buffer = await client.downloadMediaMessage(node);
+        const caption = `Retrieved by ${botname}!\n${node.caption || ''}`;
+        const kind = type.replace('Message', '');
+        const content = kind === 'audio'
+          ? { audio: buffer, mimetype: node.mimetype || 'audio/ogg; codecs=opus', ptt: !!node.ptt }
+          : { [kind]: buffer, caption };
+        await client.sendMessage(m.chat, content, { quoted: m });
       } catch (error) {
         m.reply('Failed to retrieve the message: ' + failure(error));
-      } finally {
-        remove(file);
       }
     },
   },
