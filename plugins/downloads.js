@@ -341,16 +341,30 @@ module.exports = [
         const { videos } = await yts(text);
         if (!videos || videos.length === 0) return m.reply("No songs found!");
 
-        const data = await fetchJson(`https://mcow.gifted.co.ke/api/yta?url=${encodeURIComponent(videos[0].url)}`);
-        if (!data || !data.success || !data.result || !data.result.download_url) {
-          return m.reply("Failed to fetch audio from the API.");
+        let audioUrl = null;
+        let title = videos[0].title;
+        let fallback = null;
+        try {
+          const data = await fetchJson(`https://mcow.gifted.co.ke/api/yta?url=${encodeURIComponent(videos[0].url)}`);
+          if (data && data.success && data.result && data.result.download_url) {
+            audioUrl = data.result.download_url;
+            title = data.result.title || title;
+          }
+        } catch (_) {}
+        if (!audioUrl) {
+          fallback = await getAudio(videos[0].url);
+          audioUrl = fallback.url;
         }
 
-        const audioUrl = data.result.download_url;
-        const fileName = `${data.result.title || videos[0].title}.mp3`;
+        const fileName = `${title}.mp3`;
+        const mimetype = fallback && fallback.source === 'yt-dlp' ? 'audio/mp4' : 'audio/mpeg';
 
-        await client.sendMessage(m.chat, { document: { url: audioUrl }, mimetype: "audio/mpeg", caption: CAPTION, fileName }, { quoted: m });
-        await client.sendMessage(m.chat, { audio: { url: audioUrl }, mimetype: "audio/mpeg", fileName }, { quoted: m });
+        try {
+          await client.sendMessage(m.chat, { document: { url: audioUrl }, mimetype, caption: CAPTION, fileName }, { quoted: m });
+          await client.sendMessage(m.chat, { audio: { url: audioUrl }, mimetype, fileName }, { quoted: m });
+        } finally {
+          if (fallback) await fallback.cleanup();
+        }
       } catch (error) {
         m.reply("Download failed\n" + error.message);
       }
@@ -424,16 +438,30 @@ module.exports = [
         const firstVideo = searchResults.videos[0];
         m.reply(`_Please wait your download on progress..._`);
 
-        const data = await fetchJson(`https://mcow.gifted.co.ke/api/yta?url=${encodeURIComponent(firstVideo.url)}`);
-        if (!data || !data.success || !data.result || !data.result.download_url) {
-          return m.reply('Failed to retrieve download URL. Please try again later.');
+        let audioUrl = null;
+        let title = firstVideo.title;
+        let fallback = null;
+        try {
+          const data = await fetchJson(`https://mcow.gifted.co.ke/api/yta?url=${encodeURIComponent(firstVideo.url)}`);
+          if (data && data.success && data.result && data.result.download_url) {
+            audioUrl = data.result.download_url;
+            title = data.result.title || title;
+          }
+        } catch (_) {}
+        if (!audioUrl) {
+          fallback = await getAudio(firstVideo.url);
+          audioUrl = fallback.url;
         }
 
-        await client.sendMessage(m.chat, {
-          audio: { url: data.result.download_url },
-          mimetype: 'audio/mp4',
-          fileName: `${data.result.title || firstVideo.title}.mp3`,
-        }, { quoted: m });
+        try {
+          await client.sendMessage(m.chat, {
+            audio: { url: audioUrl },
+            mimetype: 'audio/mp4',
+            fileName: `${title}.mp3`,
+          }, { quoted: m });
+        } finally {
+          if (fallback) await fallback.cleanup();
+        }
       } catch (error) {
         console.error('Error during download process:', error);
         return m.reply(`Download failed due to an error: ${error.message || error}`);
