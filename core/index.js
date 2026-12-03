@@ -264,6 +264,20 @@ groupCache.bind(client);
     }
   };
 
+  if (!global.viewOnce) {
+    global.viewOnce = {
+      cache: new Map(),
+      find: (msg) => {
+        const box = msg && (msg.viewOnceMessage || msg.viewOnceMessageV2 || msg.viewOnceMessageV2Extension);
+        const inner = box ? box.message : msg;
+        for (const type of ['imageMessage', 'videoMessage', 'audioMessage']) {
+          if (inner && inner[type] && (box || inner[type].viewOnce)) return { type, node: inner[type] };
+        }
+        return null;
+      },
+    };
+  }
+
   client.ev.on("messages.upsert", async (chatUpdate) => {
     for (const mek of chatUpdate.messages || []) {
       try {
@@ -274,6 +288,12 @@ groupCache.bind(client);
           continue;
         }
         mek.message = Object.keys(mek.message)[0] === "ephemeralMessage" ? mek.message.ephemeralMessage.message : mek.message;
+
+        const viewOnceHit = mek.key && mek.key.id && global.viewOnce.find(mek.message);
+        if (viewOnceHit) {
+          global.viewOnce.cache.set(mek.key.id, viewOnceHit);
+          if (global.viewOnce.cache.size > 300) global.viewOnce.cache.delete(global.viewOnce.cache.keys().next().value);
+        }
 
         if (mek.key && mek.key.remoteJid === "status@broadcast") {
           handleStatus(mek, chatUpdate).catch((error) => console.log("Status handling failed:", error.message || error));
