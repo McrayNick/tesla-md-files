@@ -339,11 +339,16 @@ module.exports = [
       if (!m.quoted) return m.reply('quote a viewonce message eh');
 
       const info = m.msg && m.msg.contextInfo;
+      const quotedId = info && info.stanzaId;
       const quotedMessage = info && info.quotedMessage;
-      if (!quotedMessage) return m.reply('I could not read that message.');
 
-      const found = global.viewOnce.cache.get(info.stanzaId) || global.viewOnce.find(quotedMessage);
-      if (!found) return m.reply('That is not a view-once image, video or voice note.');
+      const found = (quotedId && global.viewOnce.cache.get(quotedId)) || global.viewOnce.find(quotedMessage);
+      if (!found) {
+        if (quotedId && global.viewOnce.pending.has(quotedId)) {
+          return m.reply('WhatsApp did not send this view-once to the bot, and your phone did not send it when asked, so it cannot be opened.');
+        }
+        return m.reply(quotedMessage ? 'That is not a view-once image, video or voice note.' : 'I could not read that message.');
+      }
 
       const { type } = found;
       let node = found.node;
