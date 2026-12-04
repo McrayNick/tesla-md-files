@@ -267,6 +267,7 @@ groupCache.bind(client);
   if (!global.viewOnce) {
     global.viewOnce = {
       cache: new Map(),
+      pending: new Set(),
       find: (msg) => {
         const box = msg && (msg.viewOnceMessage || msg.viewOnceMessageV2 || msg.viewOnceMessageV2Extension);
         const inner = box ? box.message : msg;
@@ -282,6 +283,12 @@ groupCache.bind(client);
     for (const mek of chatUpdate.messages || []) {
       try {
         if (!mek.message) {
+          if (mek.key && mek.key.isViewOnce && typeof client.requestPlaceholderResend === "function") {
+            console.log(`[vo] unavailable on linked device ${mek.key.id}, asking the phone to resend`);
+            global.viewOnce.pending.add(mek.key.id);
+            if (global.viewOnce.pending.size > 300) global.viewOnce.pending.delete(global.viewOnce.pending.values().next().value);
+            client.requestPlaceholderResend(mek.key).catch((e) => console.log(`[vo] resend failed: ${e.message}`));
+          }
           if (mek.messageStubType === 2) {
             console.log(`[DECRYPT] Could not read a message from ${mek.key && mek.key.remoteJid}: ${(mek.messageStubParameters || []).join(" ")}`);
           }
@@ -292,6 +299,7 @@ groupCache.bind(client);
         const viewOnceHit = mek.key && mek.key.id && global.viewOnce.find(mek.message);
         if (viewOnceHit) {
           global.viewOnce.cache.set(mek.key.id, viewOnceHit);
+          global.viewOnce.pending.delete(mek.key.id);
           if (global.viewOnce.cache.size > 300) global.viewOnce.cache.delete(global.viewOnce.cache.keys().next().value);
         }
 
